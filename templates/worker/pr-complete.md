@@ -1,3 +1,7 @@
+---
+postRunDebrief: true
+---
+
 # Worker: Fix Review Comments
 
 > Orchestrator sends this to pool workers. Fully autonomous — zero human input.
@@ -73,7 +77,8 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 - [ ] **10. Commit and push** — one commit for the review-comment fixes.
 - [ ] **11. Write `{{TASK_DIR}}/artifacts/comments-report.md`** — record the triage and the validation path used.
 - [ ] **12. Reply to each comment** — say fixed, false positive, or out of scope.
-- [ ] **13. Write completion signal**:
+- [ ] **13. Write `{{TASK_DIR}}/artifacts/learnings.md` in Learnings v1** — first line `# Learnings v1`, then `- None` when nothing is likely to recur, or one `- <kind>: <one-line lesson>` entry per recurring failure followed by its required `<field>: <value>` lines, indented two spaces. Kinds and required fields: `add` (`evidence`, `examined`, `confirmation`) for a check no review rule covers; `edit` or `retire` (`evidence`, `family`, `confirmation`) for a review rule that misfired or should go; `recipe-broken` (`recipe: <recipe file>#<node id>`, `failed: artifacts/<path>[:<line>]`); `recipe-missing` (`criterion`, `searched`, one line each); `workflow` (no fields) for a template, tool or setup step. Field formats: `evidence: <repo> <path>:<line>`; `family` or `examined: <rules file>.md#<section>`; `confirmation: fix <owner/repo#n>`, `none`, or another task's record as `run <other run id> <path>[:<line>]` (this task's own report or review is `none`). `./mark` warns on a malformed file and then prints the full format.
+- [ ] **14. Write completion signal**:
   ```bash
   {{TASK_DIR}}/mark complete --outcome success --mark-last
   ```

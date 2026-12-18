@@ -1,3 +1,7 @@
+---
+postRunDebrief: true
+---
+
 # Worker: Fix Bug
 
 > Orchestrator sends this to pool workers. Fully autonomous — zero human input.
@@ -63,7 +67,7 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 
 ### Early no-change exit (before code/PR mutations)
 
-After `mark start`, first decide if a code fix is still needed. If the bug is already fixed or cannot be reproduced in a valid target environment, do not create a fake commit/PR. Write `{{TASK_DIR}}/artifacts/no-change-report.md` with proof/repro steps, observed result, and evidence paths, then write one terminal `SIGNAL.json` and stop.
+After `mark start`, first decide if a code fix is still needed. If the bug is already fixed or cannot be reproduced in a valid target environment, do not create a fake commit/PR. Write `{{TASK_DIR}}/artifacts/no-change-report.md` with proof/repro steps, observed result, and evidence paths, and `{{TASK_DIR}}/artifacts/learnings.md` in Learnings v1 (as step 20 describes), then write one terminal `SIGNAL.json` and stop.
 
 - Already fixed / not reproducible: `status=complete`, `outcome=success`, `disposition=already_fixed|not_reproducible`, plus evidence `{ reportPath, artifacts, confidence, noCodeChange: true, reproductionAttempted: true }`.
 - Blocked: use `status=blocked`, `outcome=partial`, `disposition=blocked` for branch/env/auth/device/CDP/precondition problems. Never call setup failure `not_reproducible`.
@@ -153,7 +157,8 @@ Recipe rules:
 
 - [ ] **18. Write `{{TASK_DIR}}/artifacts/report.md`** — include summary, root cause, changed files, tests, and recipe evidence.
 - [ ] **19. Commit and push** — keep the commit message concise and factual.
-- [ ] **20. Write completion signal**:
+- [ ] **20. Write `{{TASK_DIR}}/artifacts/learnings.md` in Learnings v1** — first line `# Learnings v1`, then `- None` when nothing is likely to recur, or one `- <kind>: <one-line lesson>` entry per recurring failure followed by its required `<field>: <value>` lines, indented two spaces. Kinds and required fields: `add` (`evidence`, `examined`, `confirmation`) for a check no review rule covers; `edit` or `retire` (`evidence`, `family`, `confirmation`) for a review rule that misfired or should go; `recipe-broken` (`recipe: <recipe file>#<node id>`, `failed: artifacts/<path>[:<line>]`); `recipe-missing` (`criterion`, `searched`, one line each); `workflow` (no fields) for a template, tool or setup step. Field formats: `evidence: <repo> <path>:<line>`; `family` or `examined: <rules file>.md#<section>`; `confirmation: fix <owner/repo#n>`, `none`, or another task's record as `run <other run id> <path>[:<line>]` (this task's own report or review is `none`). `./mark` warns on a malformed file and then prints the full format.
+- [ ] **21. Write completion signal**:
   ```bash
   {{TASK_DIR}}/mark complete --outcome success --disposition fixed --mark-last
   ```
