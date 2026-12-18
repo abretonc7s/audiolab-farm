@@ -1,7 +1,8 @@
 #!/bin/bash
 # Import the same managed credentials as the existing Audiolab project.
 # Keep values off stdout and never load credential files.
-source "$(dirname "${BASH_SOURCE[0]}")/configured-paths.sh"
+AUDIOLAB_ENV_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$AUDIOLAB_ENV_DIR/configured-paths.sh"
 audiolab_check_paths || return 1
 export PATH="$AUDIOLAB_NODE_BIN:$PATH"
 for key in AUDIOLAB_NPM_TOKEN EAS_PROJECT_ID APPLE_TEAM_ID; do
@@ -21,5 +22,5 @@ export AUDIOLAB_NPM_TOKEN="${AUDIOLAB_NPM_TOKEN-}"
 unset value key
 
 audiolab_app_root() {
-  node "$1/scripts/agentic/lib/runtime-config.cjs" app-root "$1"
+  node "$AUDIOLAB_ENV_DIR/select-target-app.mjs" "$1"
 }
