@@ -1,3 +1,7 @@
+---
+postRunDebrief: true
+---
+
 # Worker: Fix Review Comments
 
 > Orchestrator sends this to pool workers. Fully autonomous — zero human input.
@@ -73,7 +77,8 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 - [ ] **10. Commit and push** — one commit for the review-comment fixes.
 - [ ] **11. Write `{{TASK_DIR}}/artifacts/comments-report.md`** — record the triage and the validation path used.
 - [ ] **12. Reply to each comment** — say fixed, false positive, or out of scope.
-- [ ] **13. Write completion signal**:
+- [ ] **13. Write `{{TASK_DIR}}/artifacts/learnings.md` in Learnings v1** — first line `# Learnings v1`, then `- None` when nothing is likely to recur, or one `- <kind>: <one-line lesson>` entry per recurring failure with two-space-indented fields. Kinds: `add`, `edit` or `retire` for a review rule, `recipe-broken` or `recipe-missing` for a recipe, `workflow` for a template, tool or setup step. `./mark` prints the full field format and warns on a malformed file.
+- [ ] **14. Write completion signal**:
   ```bash
   {{TASK_DIR}}/mark complete --outcome success --mark-last
   ```

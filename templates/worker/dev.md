@@ -1,3 +1,7 @@
+---
+postRunDebrief: true
+---
+
 # Worker: Dev
 
 > **Signal file:** `./mark N` for progress; `SIGNAL.json` only when done.
@@ -113,7 +117,8 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 
 - [ ] **13. Write `{{TASK_DIR}}/artifacts/report.md`** — summarize the feature, files changed, tests run, and recipe evidence if any.
 - [ ] **14. Commit and push** — keep the commit message concise.
-- [ ] **15. Write completion signal**:
+- [ ] **15. Write `{{TASK_DIR}}/artifacts/learnings.md` in Learnings v1** — first line `# Learnings v1`, then `- None` when nothing is likely to recur, or one `- <kind>: <one-line lesson>` entry per recurring failure with two-space-indented fields. Kinds: `add`, `edit` or `retire` for a review rule, `recipe-broken` or `recipe-missing` for a recipe, `workflow` for a template, tool or setup step. `./mark` prints the full field format and warns on a malformed file.
+- [ ] **16. Write completion signal**:
   ```bash
   {{TASK_DIR}}/mark complete --outcome success --mark-last
   ```

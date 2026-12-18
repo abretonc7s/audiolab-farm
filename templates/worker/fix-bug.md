@@ -1,3 +1,7 @@
+---
+postRunDebrief: true
+---
+
 # Worker: Fix Bug
 
 > Orchestrator sends this to pool workers. Fully autonomous — zero human input.
@@ -153,7 +157,8 @@ Recipe rules:
 
 - [ ] **18. Write `{{TASK_DIR}}/artifacts/report.md`** — include summary, root cause, changed files, tests, and recipe evidence.
 - [ ] **19. Commit and push** — keep the commit message concise and factual.
-- [ ] **20. Write completion signal**:
+- [ ] **20. Write `{{TASK_DIR}}/artifacts/learnings.md` in Learnings v1** — first line `# Learnings v1`, then `- None` when nothing is likely to recur, or one `- <kind>: <one-line lesson>` entry per recurring failure with two-space-indented fields. Kinds: `add`, `edit` or `retire` for a review rule, `recipe-broken` or `recipe-missing` for a recipe, `workflow` for a template, tool or setup step. `./mark` prints the full field format and warns on a malformed file.
+- [ ] **21. Write completion signal**:
   ```bash
   {{TASK_DIR}}/mark complete --outcome success --disposition fixed --mark-last
   ```
