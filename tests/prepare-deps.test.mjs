@@ -26,7 +26,7 @@ function fixture(t, mode = 'order') {
 const fs=require('node:fs');const p=${JSON.stringify(file)};const value=JSON.parse(fs.readFileSync(p));value.dependencies=Object.fromEntries(Object.entries(value.dependencies).sort(([a],[b])=>a.localeCompare(b)));if(${JSON.stringify(mode)}==='value')value.dependencies['@farmslot/adapter-rn']='0.31.2';fs.writeFileSync(p,JSON.stringify(value,null,2)+'\\n');fs.appendFileSync(${JSON.stringify(log)},JSON.stringify({command:'yarn',args:process.argv.slice(2),cwd:process.cwd()})+'\\n');if(${JSON.stringify(mode)}==='fail')process.exit(17);
 `, { mode: 0o755 });
   writeFileSync(path.join(bin, 'bash'), `#!${process.execPath}\nrequire('node:fs').appendFileSync(${JSON.stringify(log)},JSON.stringify({command:'bash',args:process.argv.slice(2),cwd:process.cwd()})+'\\n');\n`, { mode: 0o755 });
-  return { file, original, log, run: () => spawnSync(process.execPath, [script, repo], {
+  return { repo, root, file, original, log, run: () => spawnSync(process.execPath, [script, repo], {
     encoding: 'utf8', env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` },
   }) };
 }
@@ -55,4 +55,28 @@ test('failed installs keep their failure and cannot dirty the manifest by reorde
   assert.equal(f.run().status, 17);
   assert.equal(readFileSync(f.file, 'utf8'), f.original);
   assert.equal(readFileSync(f.log, 'utf8').trim().split('\n').length, 1);
+});
+
+test('prepare moves a stale submodule to its pin and leaves an empty one alone', t => {
+  const f = fixture(t);
+  const git = (cwd, ...args) => {
+    const result = spawnSync('git', ['-c', 'protocol.file.allow=always', '-c', 'commit.gpgsign=false', '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', ...args], { cwd, encoding: 'utf8' });
+    assert.equal(result.status, 0, result.stderr);
+    return result.stdout.trim();
+  };
+  const upstream = path.join(f.root, 'upstream');
+  mkdirSync(upstream);
+  git(upstream, 'init', '-q');
+  git(upstream, 'commit', '-q', '--allow-empty', '-m', 'old');
+  const old = git(upstream, 'rev-parse', 'HEAD');
+  git(upstream, 'commit', '-q', '--allow-empty', '-m', 'new');
+  const pin = git(upstream, 'rev-parse', 'HEAD');
+  git(f.repo, 'init', '-q');
+  for (const name of ['used', 'empty']) git(f.repo, 'submodule', 'add', '-q', upstream, name);
+  git(f.repo, 'commit', '-qm', 'pin');
+  git(path.join(f.repo, 'used'), 'checkout', '-q', old);
+  git(f.repo, 'submodule', 'deinit', '-q', '-f', 'empty');
+  assert.equal(f.run().status, 0);
+  assert.equal(git(path.join(f.repo, 'used'), 'rev-parse', 'HEAD'), pin);
+  assert.match(git(f.repo, 'submodule', 'status', 'empty'), /^-/);
 });
