@@ -55,7 +55,7 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 
 ### Setup
 
-- [ ] **1. Read the target-app docs** — read `{{REPO}}/.agent/agentic-toolkit.md` and `{{REPO}}/scripts/agentic/README.md`.
+- [ ] **1. Read the target-app docs** — read `{{REPO}}/apps/playground/.agent/agentic-toolkit.md` and `{{REPO}}/scripts/agentic/README.md`.
 - [ ] **2. Start** — `{{TASK_DIR}}/mark start`, then `{{TASK_DIR}}/mark 2`.
 - [ ] **3. Confirm branch** — verify you are on `{{BRANCH}}`. If not, create or switch to it.
 - [ ] **4. Resolve the target app and export working vars:**
@@ -84,38 +84,36 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 
 - [ ] **9. If the feature changes a user-visible or stateful flow, write or update a recipe** at `"$TASK_ARTIFACT_DIR/recipe.json"`.
   Rules:
-  - Reuse existing `flow_ref` and `eval_ref` first.
-  - Because the recipe file lives outside `scripts/agentic/teams/...`, every ref must be fully qualified like `playground/...` or `sherpa/...`.
+  - Discover existing recipes and actions first with `yarn recipe list --json`, `yarn recipe describe <id> --json` and `yarn recipe actions <term> --json`.
+  - Refs must be fully qualified like `playground.<recipe>` or `sherpa.<recipe>`.
   - The recipe must assert the actual feature behavior, not just app startup.
   - Every executable recipe node must include `intent`: one short HUD sentence that tells the human what the agent is doing now.
-- [ ] **10. Validate recipe structure** — from `{{REPO}}/$APP_DIR` run:
+- [ ] **10. Validate recipe structure** — from `{{REPO}}` run:
   ```bash
-  bash scripts/agentic/validate-pre-conditions.sh
-  bash scripts/agentic/validate-flow-schema.sh "$TASK_ARTIFACT_DIR/recipe.json"
-  bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --dry-run
+  yarn recipe validate "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --platform {{PLATFORM}}
   ```
-  Skip the file-specific schema and dry-run commands only if step 9 was legitimately skipped.
+  Skip this only if step 9 was legitimately skipped.
 - [ ] **11. Run typecheck** — from repo root:
   ```bash
   yarn workspace "$WORKSPACE" typecheck
   ```
   If shared packages changed, also run the other app workspace typecheck.
-- [ ] **12. Run a live validation pass**:
+- [ ] **12. Run a live validation pass**. The proof this task claims is the attempt selected in `artifacts/latest-valid-recipe-run.json`.
   - If a recipe exists and the flow is a stable `playground` UI flow, prefer:
     ```bash
-    cd "{{REPO}}/$APP_DIR"
-    bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --matrix ios,android,web --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/final"
+    cd "{{REPO}}"
+    yarn recipe run "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --matrix ios,android,web --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/final"
     ```
   - Otherwise run a single live pass:
     ```bash
-    cd "{{REPO}}/$APP_DIR"
-    bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/final"
+    cd "{{REPO}}"
+    yarn recipe run "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --platform {{PLATFORM}} --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/final"
     ```
   - If step 9 was skipped, write down the non-recipe validation path in the report instead.
 
 ### Finish
 
-- [ ] **13. Write `{{TASK_DIR}}/artifacts/report.md`** — summarize the feature, files changed, tests run, and recipe evidence if any.
+- [ ] **13. Write `{{TASK_DIR}}/artifacts/report.md`** — summarize the feature, files changed, tests run, and recipe evidence if any. Also write `{{TASK_DIR}}/artifacts/pr-description.md` with the evidence, validation and remaining limits.
 - [ ] **14. Commit and push** — keep the commit message concise.
 - [ ] **15. Write `{{TASK_DIR}}/artifacts/learnings.md` in Learnings v1** — first line `# Learnings v1`, then `- None` when nothing is likely to recur, or one `- <kind>: <one-line lesson>` entry per recurring failure followed by its required `<field>: <value>` lines, indented two spaces. Kinds and required fields: `add` (`evidence`, `examined`, `confirmation`) for a check no review rule covers; `edit` or `retire` (`evidence`, `family`, `confirmation`) for a review rule that misfired or should go; `recipe-broken` (`recipe: <recipe file>#<node id>`, `failed: artifacts/<path>[:<line>]`); `recipe-missing` (`criterion`, `searched`, one line each); `workflow` (no fields) for a template, tool or setup step. Field formats: `evidence: <repo> <path>:<line>`; `family` or `examined: <rules file>.md#<section>`; `confirmation: fix <owner/repo#n>`, `none`, or another task's record as `run <other run id> <path>[:<line>]` (this task's own report or review is `none`). `./mark` warns on a malformed file and then prints the full format.
 - [ ] **16. Write completion signal**:

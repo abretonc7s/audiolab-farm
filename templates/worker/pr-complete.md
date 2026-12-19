@@ -39,7 +39,7 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 
 - [ ] **1. Start** — `{{TASK_DIR}}/mark start`, then `{{TASK_DIR}}/mark 1`.
 - [ ] **2. Confirm branch** — verify you are on `{{BRANCH}}`.
-- [ ] **3. Fetch unresolved review comments and requested changes** — triage each as REAL, FALSE POSITIVE, or OUT OF SCOPE.
+- [ ] **3. Fetch failing CI checks, unresolved review comments and requested changes** — triage each as REAL, FALSE POSITIVE, or OUT OF SCOPE.
 - [ ] **4. Resolve the impacted app and export working vars:**
   ```bash
   export APP_DIR=apps/playground
@@ -58,17 +58,15 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 
 - [ ] **5. Apply minimal fixes for all REAL comments** — keep the diff tight.
 - [ ] **6. Reuse an existing recipe when the comment touches a user-visible or stateful flow. If no recipe proves the fix, write `"$TASK_ARTIFACT_DIR/recipe.json"`** with fully qualified refs. Every executable recipe node must include `intent`: one short HUD sentence that tells the human what the agent is doing now.
-- [ ] **7. Validate recipe structure when step 6 produced a recipe** — from `{{REPO}}/$APP_DIR` run:
+- [ ] **7. Validate recipe structure when step 6 produced a recipe** — from `{{REPO}}` run:
   ```bash
-  bash scripts/agentic/validate-pre-conditions.sh
-  bash scripts/agentic/validate-flow-schema.sh "$TASK_ARTIFACT_DIR/recipe.json"
-  bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --dry-run
+  yarn recipe validate "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --platform {{PLATFORM}}
   ```
 - [ ] **8. Run typecheck and affected tests** — typecheck the impacted workspace and run the narrowest affected tests.
-- [ ] **9. Run live validation when step 6 produced or reused a recipe**:
+- [ ] **9. Run live validation when step 6 produced or reused a recipe**. The proof this task claims is the attempt selected in `artifacts/latest-valid-recipe-run.json`.
   ```bash
-  cd "{{REPO}}/$APP_DIR"
-  bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/pr-complete"
+  cd "{{REPO}}"
+  yarn recipe run "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --platform {{PLATFORM}} --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/pr-complete"
   ```
   For stable `playground` UI flows, matrix is allowed if the same recipe is already known to be stable cross-platform.
 

@@ -46,7 +46,7 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
 
 ### Setup
 
-- [ ] **1. Read the recipe docs** — read `{{REPO}}/.agent/agentic-toolkit.md` and `{{REPO}}/scripts/agentic/README.md`.
+- [ ] **1. Read the recipe docs** — read `{{REPO}}/apps/playground/.agent/agentic-toolkit.md` and `{{REPO}}/scripts/agentic/README.md`.
 - [ ] **2. Start** — `{{TASK_DIR}}/mark start`, then `{{TASK_DIR}}/mark 2`.
 - [ ] **3. Fetch PR metadata and diff** — read the PR body, changed files, and full diff before forming conclusions.
 - [ ] **4. Resolve the impacted app and export working vars:**
@@ -74,26 +74,24 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
   - Optional when the PR is docs, config, type, or test-only.
 - [ ] **9. If live validation is warranted, prefer an existing recipe or flow. If none proves the PR claim, write `"$TASK_ARTIFACT_DIR/recipe.json"`.**
   Rules:
-  - Use fully qualified refs like `playground/...` or `sherpa/...`.
+  - Use fully qualified refs like `playground.<recipe>` or `sherpa.<recipe>`.
   - The recipe must prove the PR's claimed behavior, not just that the app boots.
   - Every executable recipe node must include `intent`: one short HUD sentence that tells the human what the agent is doing now.
-- [ ] **10. Validate the review recipe** — from `{{REPO}}/$APP_DIR` run:
+- [ ] **10. Validate the review recipe** — from `{{REPO}}` run:
   ```bash
-  bash scripts/agentic/validate-pre-conditions.sh
-  bash scripts/agentic/validate-flow-schema.sh "$TASK_ARTIFACT_DIR/recipe.json"
-  bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --dry-run
+  yarn recipe validate "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --platform {{PLATFORM}}
   ```
-  Skip the file-specific commands only if step 9 was legitimately skipped.
+  Skip this only if step 9 was legitimately skipped.
 - [ ] **11. Run live validation when step 8 said it was warranted**:
   - Stable `playground` UI flows may use:
     ```bash
-    cd "{{REPO}}/$APP_DIR"
-    bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --matrix ios,android,web --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/review"
+    cd "{{REPO}}"
+    yarn recipe run "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --matrix ios,android,web --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/review"
     ```
   - Otherwise use:
     ```bash
-    cd "{{REPO}}/$APP_DIR"
-    bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/review"
+    cd "{{REPO}}"
+    yarn recipe run "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --platform {{PLATFORM}} --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/review"
     ```
   Skip this step for code-only PRs, but explicitly say why in the review report.
 

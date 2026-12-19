@@ -26,8 +26,9 @@ function fixture(t, version = '2.0.0') {
   writeFileSync(path.join(bin, 'curl'), `#!${process.execPath}\nconst fs=require('node:fs'); const args=process.argv.slice(2); fs.appendFileSync(${JSON.stringify(calls)}, JSON.stringify(args)+'\\n'); if(fs.existsSync(${JSON.stringify(fail)})) process.exit(22); fs.writeFileSync(args[args.indexOf('-o')+1], args.find(arg=>arg.startsWith('https://')));\n`, { mode: 0o755 });
   return {
     repo, setVersion, fail,
-    run: () => spawnSync('bash', [script, repo], {
-      env: { ...process.env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8',
+    pkg,
+    run: (env = {}) => spawnSync('bash', [script, repo], {
+      env: { ...process.env, PLATFORM: '', ...env, PATH: `${bin}${path.delimiter}${process.env.PATH}` }, encoding: 'utf8',
     }),
     calls: () => existsSync(calls) ? readFileSync(calls, 'utf8').trim().split('\n').map(JSON.parse) : [],
     read: name => readFileSync(path.join(repo, 'apps/sherpa-voice/public/wasm', name), 'utf8'),
@@ -79,7 +80,40 @@ test('an unavailable exact version fails instead of keeping old published assets
   assert.equal(existsSync(path.join(f.repo, 'apps/sherpa-voice/public/wasm', artifacts[0])), false);
 });
 
+test('a complete local build wins over the CDN while partial and stale ones fall back', t => {
+  const f = fixture(t);
+  mkdirSync(path.join(f.pkg, 'wasm'));
+  writeFileSync(path.join(f.pkg, 'wasm', artifacts[0]), 'local build\n');
+  assert.equal(f.run().status, 0);
+  assert.equal(f.calls().length, 2);
+  for (const name of artifacts) assert.match(f.read(name), /@2\.0\.0\/wasm\//);
+  writeFileSync(path.join(f.pkg, 'wasm', artifacts[1]), 'local build\n');
+  writeFileSync(path.join(f.pkg, 'wasm/loader.js'), 'workspace loader\n');
+  assert.equal(f.run().status, 0);
+  assert.equal(f.calls().length, 2);
+  for (const name of artifacts) assert.equal(f.read(name), 'local build\n');
+  assert.equal(f.read('loader.js'), 'workspace loader\n');
+  writeFileSync(path.join(f.pkg, 'wasm-src/loader.js'), 'upgraded loader\n');
+  const stale = f.run();
+  assert.equal(stale.status, 0, stale.stderr);
+  assert.match(stale.stderr, /ignoring stale local WASM build/);
+  for (const name of artifacts) assert.match(f.read(name), /@2\.0\.0\/wasm\//);
+});
+
+test('only native slots continue without WASM, and they drop stale assets', t => {
+  const f = fixture(t);
+  assert.equal(f.run().status, 0);
+  f.setVersion('2.0.1');
+  writeFileSync(f.fail, 'offline');
+  for (const PLATFORM of ['web', '']) assert.notEqual(f.run({ PLATFORM }).status, 0);
+  const result = f.run({ PLATFORM: 'ios' });
+  assert.equal(result.status, 0, result.stderr);
+  assert.match(result.stderr, /Warning: skipping web WASM prep on ios slot/);
+  for (const name of artifacts) assert.equal(existsSync(path.join(f.repo, 'apps/sherpa-voice/public/wasm', name)), false);
+});
+
 test('source setup invokes the canonical dependency preparation helper', () => {
   const config = JSON.parse(readFileSync(new URL('../project.json', import.meta.url), 'utf8'));
-  assert.match(config.hooks.setup, /prepare-deps\.mjs/);
+  for (const hook of ['setup', 'post_merge_install']) assert.match(config.hooks[hook], /^PLATFORM="\{\{platform\}\}" .*\/scripts\/deps\.sh/);
+  assert.match(readFileSync(new URL('../scripts/deps.sh', import.meta.url), 'utf8'), /prepare-deps\.mjs/);
 });
