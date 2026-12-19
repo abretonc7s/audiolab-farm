@@ -282,7 +282,11 @@
     "browser_pid_file": ".agent/browser.pid",
     "recipe_runner_resolve_cmd": "command -v node",
     "ios_device_udid": "",
-    "ios_inspector_id": ""
+    "ios_inspector_id": "",
+    "knowledge_destination": {
+      "repo": "https://github.com/deeeed/audiolab.git",
+      "path": "farmslot/projects/audiolab-farm/learnings/LEARNINGS.md"
+    }
   },
   "prepare": {
     "core": {
