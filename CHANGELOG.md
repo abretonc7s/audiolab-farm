@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Set `vars.knowledge_destination` to the product repo pack's `LEARNINGS.md`, matching `deeeed/audiolab`.
 - Reconcile the live pack: execution-template checklists, static review, QA, runtime capabilities, changed-file CI, debrief config and portable paths in `project.json`, with hooks routed through `scripts/` and `setup/common.sh`.
 - `prepare-web.sh` prefers a complete local Sherpa WASM build that matches `wasm-src`, falls back to the version-matched CDN package, and only warns when neither is available on a native slot.
 - Changed-file CI honors `FARMSLOT_CI_BASE_REF`, sees both sides of renames, and runs the shared bridge tests.
