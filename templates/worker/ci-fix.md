@@ -1,10 +1,11 @@
 # Worker: CI Fix Pass
 
 > CI-watch detected issues on your PR. Fix them, verify, commit and push.
-> **Signal file:** `./mark N` for progress; `SIGNAL.json` when done.
-> **Checklist marker:** Run `{{TASK_DIR}}/mark start` once when work begins (before the first `./mark N`). After each checklist item, run `{{TASK_DIR}}/mark N` (use the visible 1-based step number). If unsure, run `{{TASK_DIR}}/mark --help`. Terminal: `{{TASK_DIR}}/mark complete --outcome success` (never `echo > SIGNAL.json`).
+> **Signal file:** `{{TASK_DIR}}/mark --checklist CI-FIX.md N` for progress; `CI-FIX-SIGNAL.json` when done.
+> **Checklist marker:** Run `{{TASK_DIR}}/mark --checklist CI-FIX.md start` once when work begins (before the first `./mark N`). After each checklist item, run `{{TASK_DIR}}/mark --checklist CI-FIX.md N` (use the visible 1-based step number). If unsure, run `{{TASK_DIR}}/mark --help`. Terminal: `{{TASK_DIR}}/mark --checklist CI-FIX.md complete --outcome success` (never hand-write signal JSON).
+> **Required artifacts:** Before `complete`, write non-empty `{{TASK_DIR}}/artifacts/report.md` and `{{TASK_DIR}}/artifacts/learnings.md`.
 
-**CRITICAL: Never pause or wait for user input. Complete ALL steps. After each step, run `{{TASK_DIR}}/mark N` (or mark `[x]` manually if the helper is unavailable).**
+**CRITICAL: Never pause or wait for user input. Complete ALL steps. After each step, run `{{TASK_DIR}}/mark --checklist CI-FIX.md N` (or mark `[x]` manually if the helper is unavailable).**
 
 ---
 
@@ -28,41 +29,27 @@ ISSUE_TYPE: {{CI_ISSUE_TYPE}}
 
 ### Triage (steps 1-2)
 
-- [ ] **1. Start** — `{{TASK_DIR}}/mark start`, then `{{TASK_DIR}}/mark 1`.
+- [ ] **1. Start** — `{{TASK_DIR}}/mark --checklist CI-FIX.md start`, then `{{TASK_DIR}}/mark --checklist CI-FIX.md 1`.
 - [ ] **2. Fetch full context:**
   - If review comments: `unset GH_TOKEN && gh api "repos/{{GH_REPO}}/pulls/{{PR_NUMBER}}/comments" --jq '.[] | select(.in_reply_to_id == null) | {id: .id, author: .user.login, body: .body, path: .path, line: .line}'`
   - If CI failures: `unset GH_TOKEN && gh pr checks {{PR_NUMBER}} --repo {{GH_REPO}} 2>&1 | grep -iE 'fail|error'`
 
 ### Fix (steps 3-4)
 
-- [ ] **3. Triage each issue** — classify as REAL (needs fix) or FALSE POSITIVE (dismiss/ignore).
+- [ ] **3. Triage each issue** — quote the failing log line, then classify as REAL (needs fix) or FALSE POSITIVE (dismiss/ignore).
 - [ ] **4. Apply minimal fixes** — fix exactly what was flagged, nothing more.
 
 ### Verify (steps 5-6)
 
-- [ ] **5. Auto-fix + CI parity gate:**
-  ```bash
-  cd {{REPO}}
-  # Auto-fix (best-effort, NOT a gate):
-  yarn lint:fix || true
-
-  # CI PARITY CHECK (strict — must all pass before pushing):
-  # DO NOT substitute `lint:fix` — it's an auto-fixer that exits 0, not a validator.
-  yarn lint 2>&1 | tail -20
-  yarn lint:tsc 2>&1 | tail -30
-  ```
-  STOP if any command exits non-zero. Fix the errors before proceeding.
-- [ ] **6. Run affected tests** (if any test files changed):
-  ```bash
-  yarn jest <changed-test-files> --no-coverage 2>&1 | tail -20
-  ```
+- [ ] **5. Changed-file CI** [DETERMINISTIC: ci.local_check]. Call `{{TASK_DIR}}/mark --checklist CI-FIX.md 5`; the engine runs the frozen command and retains a receipt. Read failures, fix them and repeat the mark.
+- [ ] **6. Inspect the receipt** — confirm it covers each failing check. Do not weaken assertions, skip tests or mask failures.
 
 ### Commit & Reply (steps 7-8)
 
 - [ ] **7. Commit and push:**
   ```bash
   # Only stage files YOU intentionally changed for the fix.
-  # Do NOT use `git add -A` — lint:fix may have modified unrelated files.
+  # Do NOT use `git add -A`.
   git add <file1> <file2> ...
   git commit -m "fix: address CI feedback" && git push
   ```
@@ -71,11 +58,12 @@ ISSUE_TYPE: {{CI_ISSUE_TYPE}}
   unset GH_TOKEN && gh api "repos/{{GH_REPO}}/pulls/{{PR_NUMBER}}/comments/{COMMENT_ID}/replies" -X POST -f body="Fixed in $(git rev-parse --short HEAD)"
   ```
 
-### Signal (step 9)
+### Report & Signal (steps 9-10)
 
-- [ ] **9. Write SIGNAL.json:**
+- [ ] **9. Write `artifacts/report.md` and `artifacts/learnings.md`** under `{{TASK_DIR}}` — the issue, fix, receipt and commit SHA; learnings in Learnings v1 (`# Learnings v1`, then `- None` or one entry per recurring failure).
+- [ ] **10. Write CI-FIX-SIGNAL.json:**
   ```bash
-  {{TASK_DIR}}/mark complete --outcome success --mark-last
+  {{TASK_DIR}}/mark --checklist CI-FIX.md complete --outcome success --mark-last
   ```
   **Do NOT `/exit`. Stay alive — CI-watch may nudge you again if new issues appear.**
 

@@ -1,4 +1,10 @@
+# Audiolab project tools
 
+Run the shared recipe command from `{{REPO}}`. `AUDIOLAB_APP` selects the domain app. Use `{{PLATFORM}}`, assigned ports and `{{ARTIFACT_DIR}}` for proof. Discover with `yarn recipe list --json`; validate with `yarn recipe:validate`. Native proof requires the slot device and a matching dev client.
+
+Core prepare keeps proof resources off. Request `metro` and the appropriate `web.ui`, `ios.device` or `android.device` lease through Farmslot before runtime proof. Native proof then uses the `launch-app` slot action. Release leases through the declared providers.
+
+Hosted recipe runs use `apps/playground` unless the run or slot names another app. For a Sherpa target, pass `--app apps/sherpa-voice` so the recipe uses the same app that Metro serves.
 
 ## Acceptance verdicts + recipe coverage
 

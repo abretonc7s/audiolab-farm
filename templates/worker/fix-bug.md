@@ -79,7 +79,7 @@ Signal shape:
 
 ### Setup
 
-- [ ] **1. Read the recipe docs** — read `{{REPO}}/.agent/agentic-toolkit.md`, `{{REPO}}/scripts/agentic/README.md`, and the target app quick reference under `apps/*/docs/AGENTIC_FEEDBACK_LOOPS.md`.
+- [ ] **1. Read the recipe docs** — read `{{REPO}}/apps/playground/.agent/agentic-toolkit.md`, `{{REPO}}/scripts/agentic/README.md`, and the target app quick reference under `apps/*/docs/AGENTIC_FEEDBACK_LOOPS.md`.
 - [ ] **2. Start** — `{{TASK_DIR}}/mark start`, then `{{TASK_DIR}}/mark 2`.
 - [ ] **3. Resolve branch and PR number:**
   - If `PR_NUMBER` is set, confirm you are on `{{BRANCH}}`.
@@ -99,9 +99,9 @@ Signal shape:
   echo "APP_DIR=$APP_DIR TEAM=$TEAM WORKSPACE=$WORKSPACE"
   ```
 - [ ] **5. Launch the target app if needed** — from `{{REPO}}/$APP_DIR`, run the app-local launcher for `{{PLATFORM}}` using `WATCHER_PORT={{WATCHER_PORT}}`. Then run `yarn devices`.
-- [ ] **6. Inventory the existing agentic scenarios** — from `{{REPO}}/$APP_DIR`:
+- [ ] **6. Inventory the existing agentic scenarios** — from `{{REPO}}`:
   ```bash
-  find scripts/agentic/teams -maxdepth 3 -type f | sort
+  yarn recipe list --json
   ```
 
 ### Reproduce
@@ -111,18 +111,16 @@ Signal shape:
 
 
 Recipe rules:
-  - Prefer existing `flow_ref` and `eval_ref` over raw steps.
-  - Because the recipe file lives outside `scripts/agentic/teams/...`, every ref must be fully qualified like `playground/record-screen-smoke` or `sherpa/asr-ui`.
+  - Prefer existing recipes and actions (`yarn recipe describe <id> --json`, `yarn recipe actions <term> --json`) over raw steps.
+  - Refs must be fully qualified like `playground.<recipe>` or `sherpa.<recipe>`.
   - The recipe must assert the real broken behavior so it would fail if your fix were reverted.
   - Every executable recipe node must include `intent`: one short HUD sentence that tells the human what the agent is doing now.
   - Keep it focused. Use the runner's built-in HUD and failure artifacts instead of bloating the recipe.
-- [ ] **9. Validate recipe structure** — from `{{REPO}}/$APP_DIR` run:
+- [ ] **9. Validate recipe structure** — from `{{REPO}}` run:
   ```bash
-  bash scripts/agentic/validate-pre-conditions.sh
-  bash scripts/agentic/validate-flow-schema.sh "$TASK_ARTIFACT_DIR/recipe.json"
-  bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --dry-run
+  yarn recipe validate "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --platform {{PLATFORM}}
   ```
-  Skip the file-specific commands only if step 8 was legitimately skipped.
+  Skip this only if step 8 was legitimately skipped.
 
 ### Investigate and Fix
 
@@ -139,23 +137,23 @@ Recipe rules:
   ```
   If shared packages changed, also run the other app workspace typecheck.
 - [ ] **15. Run affected tests** — use the narrowest test command that covers the change.
-- [ ] **16. Run live recipe validation when a recipe exists**:
+- [ ] **16. Run live recipe validation when a recipe exists**. The proof this task claims is the attempt selected in `artifacts/latest-valid-recipe-run.json`.
   - Stable `playground` UI flows:
     ```bash
-    cd "{{REPO}}/$APP_DIR"
-    bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --matrix ios,android,web --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/final"
+    cd "{{REPO}}"
+    yarn recipe run "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --matrix ios,android,web --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/final"
     ```
   - Other recipe-backed fixes:
     ```bash
-    cd "{{REPO}}/$APP_DIR"
-    bash scripts/agentic/validate-recipe.sh "$TASK_ARTIFACT_DIR/recipe.json" --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/final"
+    cd "{{REPO}}"
+    yarn recipe run "$TASK_ARTIFACT_DIR/recipe.json" --app "${APP_DIR##*/}" --platform {{PLATFORM}} --artifacts-dir "$TASK_ARTIFACT_DIR/recipe-runs/final"
     ```
   If step 8 was skipped, document the alternate validation path in the report.
 - [ ] **17. Self-review the diff** — look for simpler fixes, test gaps, and missing testIDs on new interactive UI.
 
 ### Finish
 
-- [ ] **18. Write `{{TASK_DIR}}/artifacts/report.md`** — include summary, root cause, changed files, tests, and recipe evidence.
+- [ ] **18. Write `{{TASK_DIR}}/artifacts/report.md`** — include summary, root cause, changed files, tests, and recipe evidence. Also write `{{TASK_DIR}}/artifacts/pr-description.md` with the evidence, validation and remaining limits.
 - [ ] **19. Commit and push** — keep the commit message concise and factual.
 - [ ] **20. Write `{{TASK_DIR}}/artifacts/learnings.md` in Learnings v1** — first line `# Learnings v1`, then `- None` when nothing is likely to recur, or one `- <kind>: <one-line lesson>` entry per recurring failure followed by its required `<field>: <value>` lines, indented two spaces. Kinds and required fields: `add` (`evidence`, `examined`, `confirmation`) for a check no review rule covers; `edit` or `retire` (`evidence`, `family`, `confirmation`) for a review rule that misfired or should go; `recipe-broken` (`recipe: <recipe file>#<node id>`, `failed: artifacts/<path>[:<line>]`); `recipe-missing` (`criterion`, `searched`, one line each); `workflow` (no fields) for a template, tool or setup step. Field formats: `evidence: <repo> <path>:<line>`; `family` or `examined: <rules file>.md#<section>`; `confirmation: fix <owner/repo#n>`, `none`, or another task's record as `run <other run id> <path>[:<line>]` (this task's own report or review is `none`). `./mark` warns on a malformed file and then prints the full format.
 - [ ] **21. Write completion signal**:
