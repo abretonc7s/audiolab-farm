@@ -61,6 +61,29 @@ Useful flags:
 - Keep recipes focused on the bug or feature claim, not on generic app boot checks.
 - A good recipe would fail if the fix were reverted.
 
+## Clean Start and Error Loop
+
+A recipe run exists to surface errors so they get fixed. A passing run with a red banner on screen is not a pass.
+
+Before every recorded run:
+
+1. Relaunch the app so it is a new process. LogBox keeps errors from the previous run until the app restarts.
+2. Open the start screen and check that it shows no LogBox banner, red screen or error toast. If a fresh launch shows one, that is a finding: analyze it before running.
+3. Start native logs and any recording before the first step.
+
+After every run, passed or failed:
+
+1. Collect the errors: failed steps, JS `console.error` and LogBox entries, native errors, and anything red on screen.
+2. Open every screenshot and look through each recording. Check that it shows what its caption says and has no error on it.
+3. Find the cause of each error and sort it:
+   - **Caused by this change:** fix it.
+   - **Recipe or test fault:** fix the recipe.
+   - **Planned by a failure test:** list its exact message in the recipe. Dismiss the banner only after checking that message.
+   - **There before this change:** show it on the base branch and report it. Do not fix it silently.
+4. After a fix, start again from a clean launch, in a new artifacts folder. Repeat until no unexplained error is left.
+
+Never hide errors with `LogBox.ignoreLogs`, by disabling LogBox, or by cropping or retaking a screenshot. List every error and its cause in the report.
+
 ## Recipe Validation & Video Evidence
 
 ### Graph Validation

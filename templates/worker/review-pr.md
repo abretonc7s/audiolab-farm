@@ -83,6 +83,7 @@ Execute top-to-bottom. Every step is mandatory. Do NOT skip, reorder, or batch s
   ```
   Skip this only if step 9 was legitimately skipped.
 - [ ] **11. Run live validation when step 8 said it was warranted**:
+  - Follow "Clean Start and Error Loop" in `{{REPO}}/apps/playground/.agent/agentic-toolkit.md`. Report each error and its cause as a finding instead of fixing the author's code.
   - Stable `playground` UI flows may use:
     ```bash
     cd "{{REPO}}"
