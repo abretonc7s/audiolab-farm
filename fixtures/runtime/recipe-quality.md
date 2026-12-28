@@ -14,21 +14,21 @@ A recipe run exists to surface errors so they get fixed. A passing run with a re
 
 Before every recorded run:
 
-1. Relaunch the app so it is a new process. LogBox keeps errors from the previous run until the app restarts.
-2. Open the start screen and check that it shows no LogBox banner, red screen or error toast. If a fresh launch shows one, that is a finding: analyze it before running.
-3. Start native logs and any recording before the first step.
+1. Close the app, then start native logs and any recording, so startup errors are captured.
+2. Launch it as a new process. LogBox keeps errors from the previous run until the app restarts.
+3. Open the start screen and check that it shows no LogBox banner, red screen or error toast. If a fresh launch shows one, that is a finding: analyze it before running.
 
 After every run, passed or failed:
 
 1. Collect the errors: failed steps, JS `console.error` and LogBox entries, native errors, and anything red on screen.
-2. Open every screenshot and look through each recording. Check that it shows what its caption says and has no error on it.
+2. Open every screenshot and look through each recording. Check that it shows what its caption says. The only error allowed on it is one the recipe planned and checked, at the step that caused it.
 3. Find the cause of each error and sort it:
    - **Caused by this change:** fix it.
    - **Recipe or test fault:** fix the recipe.
    - **Planned by a failure test:** list its exact message in the recipe. Dismiss the banner only after checking that message.
-   - **There before this change:** show it on the base branch and report it. Do not fix it silently.
+   - **There before this change:** show it on the base branch and report it. Do not fix it silently. Run the base check outside the task, so it cannot replace the selected proof in `artifacts/latest-valid-recipe-run.json`.
 4. After a fix, start again from a clean launch, in a new artifacts folder such as `recipe-runs/final-2`. The runner rejects a folder that already holds an attempt, and the failed one stays as evidence. Repeat until no unexplained error is left.
 
 Never hide errors with `LogBox.ignoreLogs`, by disabling LogBox, or by cropping or retaking a screenshot. List every error and its cause in the report.
 
-When reviewing someone else's change, do not fix it. Only errors the change causes are findings. Planned errors, recipe faults and errors already on the base branch go in the validation notes.
+When reviewing someone else's change, do not fix it. Errors the change causes are findings, and so are faults in recipes it adds or edits. Planned errors, faults in your own recipe and problems already on the base branch go in the validation notes.
